@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('packages', function (Blueprint $table) {
             $table->id();
 
-            $table->foreignId('server_id')
+            $table->foreignUlid('server_id')
                 ->constrained('routers')
                 ->cascadeOnDelete();
 
