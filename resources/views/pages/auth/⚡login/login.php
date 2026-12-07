@@ -1,28 +1,31 @@
 <?php
 
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Illuminate\Support\Facades\Auth;
 
-new #[Layout('layouts::auth')] #[Title('Login')] class extends Component
+new class extends Component
 {
-    public string $username = '';
-    public string $password = '';
-    public bool $remember = false;
+    public $email = '';
+    public $password = '';
+    public $remember = false;
 
     public function login()
     {
-        $credentials = $this->validate([
-            'username' => ['required', 'string'],
-            'password' => ['required', 'string'],
+        $this->validate([
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
 
-        if (Auth::attempt(['username' => $credentials['username'], 'password' => $credentials['password'], 'is_active' => true], $this->remember)) {
+        if (Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
             session()->regenerate();
             return redirect()->intended('/dashboard');
         }
 
-        $this->addError('username', 'Kredensial tidak valid atau akun tidak aktif.');
+        $this->addError('email', 'Email atau password yang kamu masukkan salah.');
+    }
+
+    public function render()
+    {
+        return $this->view()->layout('layouts::guest');
     }
 };

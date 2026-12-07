@@ -3,35 +3,51 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Package extends Model
 {
     protected $fillable = [
+        'remote_id',
+        'server_id',
         'name',
         'type',
+        'profile_name',
         'rate_limit',
-        'validity_value',
-        'validity_unit',
         'shared_users',
-        'sale_price',
-        'cost_price',
-        'is_active'
+        'validity',
+        'base_price',
+        'selling_price',
+        'is_active',
     ];
 
-    protected $casts = [
-        'is_active' => 'boolean',
-        'sale_price' => 'decimal:2',
-        'cost_price' => 'decimal:2',
-    ];
-
-    public function vouchers(): HasMany
+    protected function casts(): array
     {
-        return $this->hasMany(Voucher::class);
+        return [
+            'shared_users' => 'integer',
+            'base_price' => 'decimal:2',
+            'selling_price' => 'decimal:2',
+            'is_active' => 'boolean',
+        ];
     }
 
-    public function secrets(): HasMany
+    public function server(): BelongsTo
     {
-        return $this->hasMany(Secret::class);
+        return $this->belongsTo(Router::class, 'server_id');
+    }
+
+    public function scopeHotspot($query)
+    {
+        return $query->where('type', 'hotspot');
+    }
+
+    public function scopePppoe($query)
+    {
+        return $query->where('type', 'pppoe');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
     }
 }

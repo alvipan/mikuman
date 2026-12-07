@@ -12,15 +12,11 @@ return new class extends Migration
             $table->id();
 
             $table->string('name');
-            $table->string('username')->unique(); // Untuk login utama
+            $table->string('username')->unique();
             $table->string('email')->unique()->nullable();
             $table->timestamp('email_verified_at')->nullable();
 
             $table->string('password');
-
-            // Tambahan untuk Manajemen Admin/User
-            $table->enum('role', ['superadmin', 'admin', 'technician'])->default('admin');
-            $table->boolean('is_active')->default(true);
 
             $table->rememberToken();
             $table->timestamps();

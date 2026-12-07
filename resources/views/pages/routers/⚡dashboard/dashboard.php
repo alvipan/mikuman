@@ -1,48 +1,40 @@
 <?php
 
-use Livewire\Component;
 use App\Models\Router;
 use App\Services\MikrotikService;
+use Livewire\Component;
+use Livewire\Attributes\Computed;
 
 new class extends Component
 {
-    public Router $router;
+    public ?array $systemResource = null;
+    public bool $isOnline = false;
 
-    public array $stats = [];
-    public array $traffic = [];
-    public array $logs = [];
-    public array $activeUsers = [];
-
-    protected $listeners = [
-        'refreshDashboard' => '$refresh'
-    ];
-
-    public function mount()
+    #[Computed]
+    public function server(): Router
     {
-        $this->router = Router::findOrFail(session('active_router_id'));
-        $this->loadDashboard();
-        $this->loadTraffic();
+        return app('activeServer');
     }
 
-    public function loadDashboard()
+    public function mount(): void
     {
-        $service = new MikrotikService($this->router);
-        $this->stats = $service->dashboard();
+        $this->fetchSystemResource();
     }
 
-    public function loadTraffic()
+    public function fetchSystemResource(): void
     {
-        $service = new MikrotikService($this->router);
+        try {
+            $mikrotik = new MikrotikService($this->server, true);
 
-        $data = $service->traffic('HOTSPOT');
+            $response = $mikrotik->get('/system/resource');
 
-        $download = $data['rx'];
-        $upload   = $data['tx'];
+            $this->systemResource = $response[0] ?? $response;
+            $this->isOnline = true;
+        } catch (\Throwable $e) {
+            report($e);
 
-        $this->dispatch('traffic-updated', [
-            'download' => $download,
-            'upload' => $upload,
-        ]);
+            $this->systemResource = null;
+            $this->isOnline = false;
+        }
     }
-
 };

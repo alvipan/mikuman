@@ -1,31 +1,54 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Redirect halaman awal ke dashboard (atau login jika belum auth)
-Route::get('/', function () {
-    return redirect('/dashboard');
-});
+Route::redirect('/', '/dashboard');
 
-Route::middleware('guest')->group(function () {
-    Route::livewire('/login', 'pages::auth.login')->name('login');
-});
+Route::livewire('/login', 'pages::auth.login')
+    ->middleware('guest')
+    ->name('login');
 
-// Rute Auth (Hanya bisa diakses setelah login)
 Route::middleware('auth')->group(function () {
-    Route::livewire('/dashboard', 'pages::dashboard')->name('dashboard');
-    Route::livewire('/routers', 'pages::routers.index')->name('routers.index');
 
-    // Rute Hotspot
-    // Route::livewire('/hotspot/packages', 'pages::hotspots.packages')->name('hotspot.packages');
-    Route::livewire('/hotspot/vouchers', 'pages::hotspots.vouchers')->name('hotspot.vouchers');
-    // Route::livewire('/hotspot/active', 'pages::hotspots.active')->name('hotspot.active');
+    // Dashboard utama
+    Route::livewire('/dashboard', 'pages::dashboard')
+        ->name('dashboard');
 
-    // Route logout bawaan
+    // Manajemen server dan NAS
+    Route::livewire('/routers', 'pages::routers.index')
+        ->name('routers.index');
+
+    // Operasional server aktif
+    Route::middleware('active.server')->group(function () {
+
+        Route::livewire('/routers/dashboard', 'pages::routers.dashboard')
+            ->name('router.dashboard');
+
+        Route::livewire('/routers/nas', 'pages::routers.nas.index')
+            ->name('router.nas.index');
+
+        Route::livewire('/routers/hotspot', 'pages::routers.hotspot')
+            ->name('router.hotspot');
+
+        Route::livewire('/routers/pppoe', 'pages::routers.pppoe')
+            ->name('router.pppoe');
+
+        Route::livewire('/routers/resellers', 'pages::routers.resellers.index')
+            ->name('router.resellers.index');
+
+        require __DIR__ . '/print.php';
+
+        // Fitur operasional lainnya nantinya di sini.
+    });
+
+    // Logout
     Route::post('/logout', function () {
-        auth()->logout();
-        session()->invalidate();
-        session()->regenerateToken();
-        return redirect('/login');
+        Auth::logout();
+
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
+
+        return redirect()->route('login');
     })->name('logout');
 });

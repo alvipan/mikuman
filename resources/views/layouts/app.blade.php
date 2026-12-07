@@ -1,112 +1,162 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>{{ \App\Models\Setting::get('app_name', 'Mikuman') }}</title>
+        <title>{{ $title ?? 'Mikuman - Manajemen MikroTik' }}</title>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @fluxAppearance
     </head>
 
-    <body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-900 dark:text-zinc-100">
+    <body class="min-h-screen bg-white text-zinc-800 antialiased dark:bg-zinc-900 dark:text-zinc-200">
 
-        <!-- Sidebar & Konten Utama -->
-        <div class="flex h-screen overflow-hidden">
+        @php
+            $activeServer = app()->bound('activeServer') ? app('activeServer') : null;
 
-            <!-- Sidebar -->
-            <aside class="flex w-64 flex-col border-r border-zinc-800 bg-zinc-900 text-zinc-300">
-                <!-- Logo -->
-                <div class="flex h-16 items-center border-b border-zinc-800 px-6 text-lg font-bold text-white">
-                    <flux:icon name="wifi" class="mr-2 text-indigo-500" />
-                    {{ \App\Models\Setting::get('app_name', 'Mikuman') }}
-                </div>
+            $inServerArea = request()->routeIs('router.*') && $activeServer;
+        @endphp
 
-                <!-- Menu Navigasi -->
-                <nav class="flex-1 space-y-1 overflow-y-auto px-4 py-4">
-                    <flux:navlist>
-                        <flux:navlist.item icon="home" href="/dashboard" :current="request()->is('dashboard')"
-                            wire:navigate>
-                            Dashboard</flux:navlist.item>
-                        <flux:navlist.item icon="server" href="/routers" :current="request()->is('routers*')"
-                            wire:navigate>
-                            Routers</flux:navlist.item>
-                        <flux:navlist.item icon="users" href="/resellers" :current="request()->is('resellers*')"
-                            wire:navigate>
-                            Resellers</flux:navlist.item>
-                        <flux:navlist.item icon="wifi" href="/hotspot/vouchers" :current="request()->is('hotspot*')"
-                            wire:navigate>
-                            Hotspot
-                        </flux:navlist.item>
-                        <flux:navlist.item icon="signal" href="/pppoe" :current="request()->is('pppoe*')"
-                            wire:navigate>
-                            PPPoE
-                        </flux:navlist.item>
-                        <flux:navlist.item icon="document-text" href="/reports" :current="request()->is('reports*')"
-                            wire:navigate>
-                            Reports</flux:navlist.item>
-                    </flux:navlist>
+        <flux:sidebar stashable sticky class="bg-zinc-50 dark:bg-zinc-900">
 
-                    <div class="mt-8">
-                        <flux:navlist>
-                            <flux:navlist.item icon="cog" href="/settings" :current="request()->is('settings*')"
-                                wire:navigate>
-                                Settings</flux:navlist.item>
-                            <flux:navlist.item icon="question-mark-circle" href="/help"
-                                :current="request()->is('help*')" wire:navigate>
-                                Help</flux:navlist.item>
-                        </flux:navlist>
-                    </div>
-                </nav>
+            <flux:sidebar.header class="ms-2">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+                    <flux:icon.server class="size-6 text-indigo-600 dark:text-indigo-400" />
+                    <span class="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">
+                        Mikuman
+                    </span>
+                </a>
 
-                <!-- User Profile / Logout -->
-                <div class="border-t border-zinc-800 p-4">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center space-x-3">
-                            <div
-                                class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 font-bold text-white">
-                                {{ substr(auth()->user()->name ?? 'A', 0, 1) }}
+                <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
+            </flux:sidebar.header>
+
+            <flux:navlist>
+
+                @if ($inServerArea)
+                    <flux:navlist.group heading="Server Aktif">
+                        <flux:navlist.item href="{{ route('router.dashboard') }}"
+                            :current="request()->routeIs('router.dashboard')" wire:navigate>
+                            <div class="flex items-center gap-3 py-3">
+                                <span class="icon-[tabler--layout-dashboard] size-5"></span>
+                                Dashboard
                             </div>
-                            <div>
-                                <div class="text-sm font-medium text-white">{{ auth()->user()->name ?? 'Admin' }}</div>
-                                <div class="text-xs text-zinc-500">{{ auth()->user()->role ?? 'Superadmin' }}</div>
+                        </flux:navlist.item>
+
+                        <flux:navlist.item href="{{ route('router.nas.index') }}"
+                            :current="request()->routeIs('router.nas*')" wire:navigate>
+                            <div class="flex items-center gap-3 py-3">
+                                <span class="icon-[tabler--router] size-5"></span>
+                                NAS
                             </div>
+                        </flux:navlist.item>
+
+                        <flux:navlist.item href="{{ route('router.hotspot') }}"
+                            :current="request()->routeIs('router.hotspot*')" wire:navigate>
+                            <div class="flex items-center gap-3 py-3">
+                                <span class="icon-[tabler--wifi] size-5"></span>
+                                Hotspot
+                            </div>
+                        </flux:navlist.item>
+
+                        <flux:navlist.item href="{{ route('router.pppoe') }}"
+                            :current="request()->routeIs('router.pppoe*')" wire:navigate>
+                            <div class="flex items-center gap-3 py-3">
+                                <span class="icon-[tabler--network] size-5"></span>
+                                PPPoE
+                            </div>
+                        </flux:navlist.item>
+
+                        <flux:navlist.item href="{{ route('router.resellers.index') }}"
+                            :current="request()->routeIs('router.resellers*')" wire:navigate>
+                            <div class="flex items-center gap-3 py-3">
+                                <span class="icon-[tabler--users] size-5"></span>
+                                Resellers
+                            </div>
+                        </flux:navlist.item>
+
+                        <flux:navlist.item href="#" :current="request()->routeIs('router.reports*')">
+                            <div class="flex items-center gap-3 py-3">
+                                <span class="icon-[tabler--chart-bar] size-5"></span>
+                                Report
+                            </div>
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
+                    <flux:navlist.item href="{{ route('routers.index') }}" wire:navigate>
+                        <div class="flex items-center gap-3 py-3">
+                            <span class="icon-[tabler--arrow-left] size-5"></span>
+                            Ganti Server
                         </div>
-                        <form method="POST" action="/logout">
+                    </flux:navlist.item>
+                @else
+                    <flux:navlist.item icon="home" href="{{ route('dashboard') }}"
+                        :current="request()->routeIs('dashboard')" wire:navigate>
+                        Dashboard
+                    </flux:navlist.item>
+
+                    <flux:navlist.item icon="server-stack" href="{{ route('routers.index') }}"
+                        :current="request()->routeIs('routers.*')" wire:navigate>
+                        Manajemen Router
+                    </flux:navlist.item>
+                @endif
+
+            </flux:navlist>
+
+            <flux:spacer />
+
+            @if ($inServerArea)
+                <div class="mx-3 mb-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                    <flux:text size="xs" class="text-zinc-500">Server Aktif</flux:text>
+                    <flux:heading size="sm">{{ $activeServer->name }}</flux:heading>
+                    <flux:text size="xs" class="font-mono">
+                        {{ $activeServer->address }}:{{ $activeServer->port }}
+                    </flux:text>
+                </div>
+            @endif
+
+        </flux:sidebar>
+
+        <flux:header class="!block bg-zinc-50 dark:bg-zinc-900">
+            <flux:navbar class="gap-2 lg:ps-4">
+                <flux:sidebar.toggle icon="bars-2" inset="left" class="lg:hidden" />
+
+                @if ($inServerArea)
+                    <div>
+                        <flux:heading>{{ $activeServer->name }}</flux:heading>
+                        <flux:text class="font-mono text-xs">
+                            {{ $activeServer->protocol }}://{{ $activeServer->address }}:{{ $activeServer->port }}
+                        </flux:text>
+                    </div>
+                @endif
+
+                <flux:spacer />
+
+                <flux:dropdown position="bottom" align="end">
+                    <flux:profile initials="{{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 2)) }}" />
+
+                    <flux:menu>
+                        <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit" class="text-zinc-500 hover:text-red-500">
-                                <flux:icon.arrow-right-start-on-rectangle />
-                            </button>
+
+                            <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle">
+                                Keluar
+                            </flux:menu.item>
                         </form>
-                    </div>
-                </div>
-            </aside>
+                    </flux:menu>
+                </flux:dropdown>
+            </flux:navbar>
+        </flux:header>
 
-            <!-- Area Konten -->
-            <main class="flex flex-1 flex-col overflow-hidden">
-                <!-- Topbar -->
-                <header
-                    class="flex h-16 items-center justify-between border-b border-zinc-200 bg-white px-6 dark:border-zinc-800 dark:bg-zinc-900">
-                    <h1 class="text-xl font-semibold">{{ $title ?? 'Dashboard' }}</h1>
-                    <div class="flex items-center space-x-4">
-                        <!-- Tombol Switch Theme -->
-                        <flux:button variant="ghost" icon="moon"
-                            x-on:click="$flux.appearance = ($flux.appearance === 'dark' ? 'light' : 'dark')" />
-                    </div>
-                </header>
+        <flux:main inset>
+            {{ $slot }}
+        </flux:main>
 
-                <!-- Konten Dinamis (Livewire) -->
-                <div class="flex-1 overflow-y-auto p-6">
-                    {{ $slot }}
-                </div>
-            </main>
-        </div>
+        <x-ui.toast />
 
+        @livewireScripts
         @fluxScripts
 
-        <!-- Toast Component -->
-        <livewire:toast />
     </body>
 
 </html>

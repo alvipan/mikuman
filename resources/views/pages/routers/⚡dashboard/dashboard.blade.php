@@ -1,126 +1,39 @@
 <div class="space-y-6">
-
-    {{-- Top Stats Cards --}}
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <flux:card>
-            <div class="text-sm">Hotspot Users</div>
-            <div class="text-2xl font-bold">{{ $stats["hotspot"]["total"] ?? 0 }}</div>
-        </flux:card>
-        <flux:card>
-            <div class="text-sm">Active Hotspot</div>
-            <div class="text-2xl font-bold">{{ $stats["hotspot"]["active"] ?? 0 }}</div>
-        </flux:card>
-        <flux:card>
-            <div class="text-sm">PPPoE Secrets</div>
-            <div class="text-2xl font-bold">{{ $stats["pppoe"]["total"] ?? 0 }}</div>
-        </flux:card>
-        <flux:card>
-            <div class="text-sm">Active PPPoE</div>
-            <div class="text-2xl font-bold">{{ $stats["pppoe"]["active"] ?? 0 }}</div>
-        </flux:card>
+    <!-- Header Tenant Aktif -->
+    <div class="flex items-center justify-between">
+        <flux:heading size="xl">Dashboard</flux:heading>
+        <flux:button variant="subtle" icon="arrow-path" wire:click="fetchSystemResource">
+            Refresh Status
+        </flux:button>
     </div>
 
-    {{-- Traffic Chart --}}
-    <flux:card wire:poll.2s="loadTraffic">
-        <div class="mb-2 font-semibold">Traffic (Live)</div>
-        <canvas id="trafficChart" class="h-48 w-full" wire:ignore></canvas>
-    </flux:card>
+    <!-- Status Cards -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <flux:subheading>Status Koneksi</flux:subheading>
+            <div class="mt-2 flex items-center gap-2">
+                @if ($isOnline)
+                    <span class="size-3 animate-pulse rounded-full bg-emerald-500"></span>
+                    <span class="text-lg font-semibold text-emerald-600 dark:text-emerald-400">Online</span>
+                @else
+                    <span class="size-3 rounded-full bg-rose-500"></span>
+                    <span class="text-lg font-semibold text-rose-600 dark:text-rose-400">Offline</span>
+                @endif
+            </div>
+        </div>
 
-    {{-- Router Detail & Resources --}}
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <flux:card>
-            <div class="mb-2 font-semibold">Router Detail</div>
-            <ul class="space-y-1 text-sm">
-                <li><strong>Name:</strong> {{ $stats["identity"]["name"] ?? "-" }}</li>
-                <li><strong>Board:</strong> {{ $stats["resources"]["board"] ?? "-" }}</li>
-                <li><strong>Version:</strong> {{ $stats["resources"]["version"] ?? "-" }}</li>
-                <li><strong>Uptime:</strong> {{ format_uptime($stats["resources"]["uptime"]) ?? "-" }}</li>
-            </ul>
-        </flux:card>
-        <flux:card>
-            <div class="mb-2 font-semibold">Resources</div>
-            <ul class="space-y-1 text-sm">
-                <li><strong>CPU:</strong> {{ $stats["resources"]["cpu_load"] ?? 0 }}%</li>
-                <li><strong>Memory:</strong>
-                    {{ format_bytes(($stats["resources"]["total_memory"] ?? 0) - ($stats["resources"]["free_memory"] ?? 0)) }}
-                    / {{ format_bytes($stats["resources"]["total_memory"] ?? 0) }}
-                </li>
-            </ul>
-        </flux:card>
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <flux:subheading>Versi RouterOS</flux:subheading>
+            <div class="mt-2 font-mono text-xl font-bold">
+                {{ $systemResource['version'] ?? '-' }}
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <flux:subheading>Uptime</flux:subheading>
+            <div class="mt-2 font-mono text-xl font-bold">
+                {{ formatValidity($systemResource['uptime']) }}
+            </div>
+        </div>
     </div>
-
 </div>
-
-{{-- Include Chart.js --}}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-    document.addEventListener('livewire:init', () => {
-
-        const ctx = document.getElementById('trafficChart').getContext('2d')
-
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: [],
-                datasets: [{
-                        label: 'Download',
-                        data: [],
-                        borderColor: 'rgb(48, 155, 255)',
-                        tension: 0.3,
-                        fill: true
-                    },
-                    {
-                        label: 'Upload',
-                        data: [],
-                        borderColor: 'rgb(240, 60, 36)',
-                        tension: 0.3,
-                        fill: true
-                    }
-                ]
-            },
-            options: {
-                animation: false,
-                responsive: true,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: (value) => formatBps(value)
-                        }
-                    }
-                },
-                plugins: {
-                    tooltip: {
-                        callbacks: {
-                            label: (context) => {
-                                return context.dataset.label + ': ' + formatBps(context.raw)
-                            }
-                        }
-                    }
-                }
-            }
-
-        })
-
-        Livewire.on('traffic-updated', (event) => {
-
-            const data = event[0];
-            const time = new Date().toLocaleTimeString()
-
-            chart.data.labels.push(time)
-            chart.data.datasets[0].data.push(data.download)
-            chart.data.datasets[1].data.push(data.upload)
-
-            // limit 20 point
-            if (chart.data.labels.length > 10) {
-                chart.data.labels.shift()
-                chart.data.datasets[0].data.shift()
-                chart.data.datasets[1].data.shift()
-            }
-
-            chart.update()
-        })
-
-    })
-</script>
